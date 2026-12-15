@@ -14,14 +14,17 @@ public class HookManager {
 
     public static void setup() {
         IntegrationSetup.builder()
+                .enableContainerIntegrations(name -> {
+                    return HOOKS.getBoolean("hooks.container-plugins.%s".formatted(name), true);
+                })
                 .enableProtectionIntegrations(name -> {
                     return HOOKS.getBoolean("hooks.protection-plugins.%s".formatted(name), true);
                 })
                 .enableShopIntegrations(name -> {
-                    return HOOKS.getString("hooks.price-plugin", "").equals(name);
+                    return HOOKS.getString("hooks.price-plugin", "").equalsIgnoreCase(name);
                 })
                 .enableCurrencyIntegrations(name -> {
-                    return HOOKS.getString("hooks.economy-plugin", "").equals(name);
+                    return HOOKS.getString("hooks.economy-plugin", "").equalsIgnoreCase(name);
                 }, name -> {
                     return Collections.singletonList(HOOKS.getString("hook-settings.%s.currency-name".formatted(name)));
                 })
@@ -39,6 +42,13 @@ public class HookManager {
                     boolean modified = false;
                     for (String name : IntegrationManager.listAvailableIntegrations(IntegrationType.PROTECTION).keySet()) {
                         String route = "hooks.protection-plugins.%s".formatted(name);
+                        if (HOOKS.getString(route) == null) {
+                            HOOKS.set(route, true);
+                            modified = true;
+                        }
+                    }
+                    for (String name : IntegrationManager.listAvailableIntegrations(IntegrationType.CONTAINER).keySet()) {
+                        String route = "hooks.container-plugins.%s".formatted(name);
                         if (HOOKS.getString(route) == null) {
                             HOOKS.set(route, true);
                             modified = true;
@@ -66,6 +76,6 @@ public class HookManager {
     }
 
     public static void reload() {
-        IntegrationManager.reload();
+        IntegrationManager.reload(); // todo: unload old (shop) hooks
     }
 }

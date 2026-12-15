@@ -16,6 +16,9 @@ hooks:
   protection-plugins:
     # Custom integration dodana w tym forku (pl.islandworld). Ustaw false, aby wyłączyć.
     IslandWorld: true
+  # used to get items from a custom storage block
+  # https://docs.artillex-studios.com/integrations.html#container
+  container-plugins:
 
 hook-settings:
 

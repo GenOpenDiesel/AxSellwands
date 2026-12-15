@@ -11,6 +11,7 @@ import com.artillexstudios.axapi.metrics.AxMetrics;
 import com.artillexstudios.axapi.utils.MessageUtils;
 import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axapi.utils.featureflags.FeatureFlags;
+import com.artillexstudios.axapi.utils.logging.LoggerNameFormat;
 import com.artillexstudios.axsellwands.commands.CommandManager;
 import com.artillexstudios.axsellwands.hooks.HookManager;
 import com.artillexstudios.axsellwands.listeners.CraftListener;
@@ -18,6 +19,7 @@ import com.artillexstudios.axsellwands.listeners.InventoryClickListener;
 import com.artillexstudios.axsellwands.listeners.SellwandUseListener;
 import com.artillexstudios.axsellwands.sellwands.Sellwands;
 import com.artillexstudios.axsellwands.utils.FileUtils;
+import com.artillexstudios.axsellwands.utils.HistoryUtils;
 import com.artillexstudios.axsellwands.utils.NumberUtils;
 import com.artillexstudios.axsellwands.utils.UpdateNotifier;
 import org.bstats.bukkit.Metrics;
@@ -31,17 +33,26 @@ public final class AxSellwands extends AxPlugin {
     public static Config HOOKS;
     public static MessageUtils MESSAGEUTILS;
     private static AxPlugin instance;
-//    private static ThreadedQueue<Runnable> threadedQueue;
     private static AxMetrics metrics;
-
-//    public static ThreadedQueue<Runnable> getThreadedQueue() {
-//        return threadedQueue;
-//    }
 
     public static AxPlugin getInstance() {
         return instance;
     }
 
+    @Override
+    public void load() {
+        // remove legacy libs
+        File libs = new File(getDataFolder(), "libs");
+        if (libs.exists()) {
+            com.artillexstudios.axapi.utils.file.FileUtils.deleteNested(libs.toPath());
+        }
+        File lib = new File(getDataFolder(), "lib");
+        if (lib.exists()) {
+            com.artillexstudios.axapi.utils.file.FileUtils.deleteNested(lib.toPath());
+        }
+    }
+
+    @Override
     public void enable() {
         instance = this;
 
@@ -55,6 +66,7 @@ public final class AxSellwands extends AxPlugin {
 
 //        threadedQueue = new ThreadedQueue<>("AxSellwands-Datastore-thread");
 
+        HistoryUtils.reload();
         HookManager.setup();
         NumberUtils.reload();
         CommandManager.load();
@@ -64,7 +76,7 @@ public final class AxSellwands extends AxPlugin {
         }
 
         Sellwands.reload();
-        getServer().getPluginManager().registerEvents(new SellwandUseListener(), this);
+        SellwandUseListener.registerEvent();
         getServer().getPluginManager().registerEvents(new CraftListener(), this);
         getServer().getPluginManager().registerEvents(new InventoryClickListener(), this);
 
@@ -77,14 +89,16 @@ public final class AxSellwands extends AxPlugin {
         if (CONFIG.getBoolean("update-notifier.enabled", true)) new UpdateNotifier();
     }
 
+    @Override
     public void disable() {
         if (metrics != null) metrics.cancel();
     }
 
+    @Override
     public void updateFlags() {
-        FeatureFlags.USE_LEGACY_HEX_FORMATTER.set(true);
         FeatureFlags.PACKET_ENTITY_TRACKER_ENABLED.set(true);
         FeatureFlags.HOLOGRAM_UPDATE_TICKS.set(20L);
         FeatureFlags.PACKET_ENTITY_TRACKER_THREADS.set(1);
+        FeatureFlags.LOGGER_NAME_FORMAT.set(LoggerNameFormat.NAMEABLE);
     }
 }
